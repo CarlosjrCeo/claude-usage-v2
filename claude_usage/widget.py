@@ -14,7 +14,7 @@ import threading
 import time
 import warnings
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Callable
 
 from PySide6.QtCore import (
     QObject,
@@ -37,6 +37,7 @@ from PySide6.QtWidgets import (
 )
 
 from claude_usage.collector import UsageStats, collect_all
+from claude_usage.context_window import ContextRow, scan_context_rows
 from claude_usage.forecast import format_forecast
 from claude_usage.notifier import UsageNotifier
 from claude_usage.overlay import UsageOverlay, _hex_to_qcolor
@@ -1071,6 +1072,64 @@ class CredentialsWatch(QObject):
             self.changed.emit()
 
 
+class ContextPoller(QObject):
+    """Feeds the OSD's context bars, faster than the main refresh.
+
+    The bars tell the user when to run ``/compact``, so a minute-old number
+    won't do; and they only need local files, so polling them often costs the
+    rate-limited usage endpoint nothing. Each scan runs on its own thread
+    because ``claude_dir`` may be a slow path (WSL seen from Windows).
+    """
+
+    rows_ready = Signal(object)
+    INTERVAL_MS = 5000
+    # Worker thread -> GUI thread.
+    _scanned = Signal(object)
+
+    def __init__(
+        self, scan_fn: Callable[[], list[ContextRow]], parent: QObject | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self._scan_fn = scan_fn
+        self._scanning = False
+        self._timer = QTimer(self)
+        self._timer.setInterval(self.INTERVAL_MS)
+        self._timer.timeout.connect(self._tick)
+        self._scanned.connect(self._on_scanned)
+
+    def start(self) -> None:
+        self._timer.start()
+        self._tick()
+
+    def stop(self) -> None:
+        self._timer.stop()
+
+    def is_running(self) -> bool:
+        return self._timer.isActive()
+
+    def _tick(self) -> None:
+        if self._scanning:
+            return
+        self._scanning = True
+        threading.Thread(target=self._scan, daemon=True).start()
+
+    def _scan(self) -> None:
+        try:
+            rows = self._scan_fn()
+        except Exception:
+            rows = []  # no bar rather than a number that may be stale
+        try:
+            self._scanned.emit(rows)
+        except RuntimeError:
+            pass  # the app quit meanwhile and Qt deleted this object
+
+    @Slot(object)
+    def _on_scanned(self, rows: list[ContextRow]) -> None:
+        self._scanning = False
+        if self.is_running():
+            self.rows_ready.emit(rows)
+
+
 class ClaudeUsageApp(QObject):
     """Wires OSD, popup, timer, refresh thread, webhooks, and notifier."""
 
@@ -1100,6 +1159,9 @@ class ClaudeUsageApp(QObject):
         self._refresh_started_ts: float = 0.0
         self._creds_watch = CredentialsWatch(self._credentials_path, self)
         self._creds_watch.changed.connect(self._on_credentials_changed)
+
+        self._context_poller = ContextPoller(
+            lambda: scan_context_rows(self.config["claude_dir"]), self)
 
         # UI components — we keep BOTH popup implementations around:
         # the default one (full QLayout + child widgets) handles the five
@@ -1160,6 +1222,7 @@ class ClaudeUsageApp(QObject):
         self.overlay.scaledTo.connect(self._on_overlay_scaled)
         self.overlay.minimizedChanged.connect(self._on_overlay_minimized_changed)
         self.stats_ready.connect(self._apply_stats)
+        self._context_poller.rows_ready.connect(self.overlay.set_context_rows)
         self.update_available.connect(self._on_update_available)
 
         # Show the overlay, then restore last-session UI state so the widget
@@ -1177,6 +1240,8 @@ class ClaudeUsageApp(QObject):
             if not self.overlay._minimized:
                 self.overlay.toggle_minimized()
         self._refresh_async()
+        if self.overlay.is_context_enabled():
+            self._context_poller.start()
 
         # Periodic refresh timer (runs on the GUI thread). The poll interval
         # is adaptive: it stays at the base while refreshes succeed, but backs
@@ -1328,6 +1393,12 @@ class ClaudeUsageApp(QObject):
         self._act_ticker.toggled.connect(self._on_toggle_ticker)
         m.addAction(self._act_ticker)
 
+        self._act_context = QAction("▤  Show context bars", m)
+        self._act_context.setCheckable(True)
+        self._act_context.setChecked(self.overlay.is_context_enabled())
+        self._act_context.toggled.connect(self._on_toggle_context)
+        m.addAction(self._act_context)
+
         self._act_news = QAction("📰  Show news ticker", m)
         self._act_news.setCheckable(True)
         self._act_news.setChecked(self.overlay.is_news_enabled())
@@ -1367,6 +1438,15 @@ class ClaudeUsageApp(QObject):
     def _on_toggle_ticker(self, checked: bool) -> None:
         self.overlay.set_ticker_enabled(checked)
         self.config["show_ticker"] = bool(checked)
+        self._persist_config()
+
+    def _on_toggle_context(self, checked: bool) -> None:
+        self.overlay.set_context_enabled(checked)
+        if checked:
+            self._context_poller.start()
+        else:
+            self._context_poller.stop()
+        self.config["show_context"] = bool(checked)
         self._persist_config()
 
     def _on_toggle_news(self, checked: bool) -> None:
@@ -1603,6 +1683,7 @@ class ClaudeUsageApp(QObject):
 
         # Tick marks on radio-grouped items.
         self._act_ticker.setChecked(self.overlay.is_ticker_enabled())
+        self._act_context.setChecked(self.overlay.is_context_enabled())
         self._act_news.setChecked(self.overlay.is_news_enabled())
         self._act_on_top.setChecked(self.overlay.is_always_on_top())
         theme_act = self._theme_actions.get(current_theme)
@@ -1883,6 +1964,7 @@ class ClaudeUsageApp(QObject):
     def _on_quit(self) -> None:
         self._alive = False
         self._timer.stop()
+        self._context_poller.stop()
         # Remember whether the OSD was visible so the next launch matches.
         try:
             self.config["osd_visible"] = bool(self.overlay.isVisible())

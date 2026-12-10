@@ -41,6 +41,9 @@ class TestDefaultConfig(unittest.TestCase):
         self.assertTrue(DEFAULT_CONFIG["show_ticker"])
         self.assertFalse(DEFAULT_CONFIG["show_news"])
 
+    def test_context_bars_on_by_default(self):
+        self.assertIs(DEFAULT_CONFIG["show_context"], True)
+
     def test_has_osd_keys(self) -> None:
         """DEFAULT_CONFIG includes osd_opacity and osd_scale with their expected default values."""
         self.assertIn("osd_opacity", DEFAULT_CONFIG)
