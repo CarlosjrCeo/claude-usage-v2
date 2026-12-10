@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the latest release on PyPI is supported with security fixes.
+Only the latest release of this fork is supported with security fixes.
 
 ## Reporting a vulnerability
 
@@ -11,7 +11,7 @@ Please **do not** open a public issue for security-sensitive reports
 dispatch, or data redaction).
 
 Instead, use GitHub's private vulnerability reporting: **Security →
-[Report a vulnerability](https://github.com/bozdemir/claude-usage-widget/security/advisories/new)**
+[Report a vulnerability](https://github.com/CarlosjrCeo/claude-usage-v2/security/advisories/new)**
 on this repository. You'll get a response within a few days.
 
 ## Scope notes

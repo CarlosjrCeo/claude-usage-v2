@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Claude Usage Widget — repo-local entry point.
 
-Production users install via ``pip install claude-usage-widget`` and invoke
+Production users install via ``pip install git+https://github.com/CarlosjrCeo/claude-usage-v2`` and invoke
 the ``claude-usage`` console script.  This file exists so developers who
 clone the repository can still run ``python3 main.py`` directly.
 """

@@ -1,7 +1,12 @@
 # Contributing
 
+This is a fork of [bozdemir/claude-usage-widget](https://github.com/bozdemir/claude-usage-widget).
+Bugs and ideas that also apply to the original are best sent there, so everyone
+gets them; anything about the features listed under
+[What's new in v2](README.md#whats-new-in-v2) belongs here.
+
 Contributions are welcome — bug reports, fixes, and focused features all help.
-The project has merged community PRs for Windows encoding fixes, macOS focus
+The original project has merged community PRs for Windows encoding fixes, macOS focus
 handling, the Codex provider, statusline-fed rate limits, the single-instance
 guard, scroll-zoom range, and native-Wayland dragging, among others.
 
@@ -22,8 +27,8 @@ guard, scroll-zoom range, and native-Wayland dragging, among others.
 ## Dev setup
 
 ```bash
-git clone https://github.com/bozdemir/claude-usage-widget.git
-cd claude-usage-widget
+git clone https://github.com/CarlosjrCeo/claude-usage-v2.git
+cd claude-usage-v2
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e . pytest
 claude-usage               # or: python3 main.py
@@ -44,7 +49,7 @@ fails before the fix.
 
 ## Bug reports
 
-Open an [issue](https://github.com/bozdemir/claude-usage-widget/issues) with:
+Open an [issue](https://github.com/CarlosjrCeo/claude-usage-v2/issues) with:
 
 - Your **OS** and version
 - **Python version** (`python3 --version`)

@@ -1667,9 +1667,8 @@ class ClaudeUsageApp(QObject):
         """When the user clicks the update banner, copy the upgrade hint
         to the system clipboard so they can paste it straight into a shell."""
         try:
-            QApplication.clipboard().setText(
-                "pip install --upgrade claude-usage-widget"
-            )
+            from claude_usage.updater import UPGRADE_COMMAND
+            QApplication.clipboard().setText(UPGRADE_COMMAND)
         except Exception:
             pass
 
@@ -2135,10 +2134,11 @@ class ClaudeUsageApp(QObject):
         re-check doesn't nag a user who simply hasn't upgraded yet)."""
         self._latest_tag = tag
         if tag != self._notified_tag:
+            from claude_usage.updater import UPGRADE_COMMAND
             self._notified_tag = tag
             self.notifier._send(
                 f"Claude Usage {tag} available",
-                "Update with: pip install --upgrade claude-usage-widget",
+                f"Update with: {UPGRADE_COMMAND}",
             )
 
     def _on_quit(self) -> None:

@@ -1,4 +1,4 @@
-"""Check GitHub Releases for a newer version of claude-usage-widget.
+"""Check GitHub Releases for a newer version of claude-usage-v2.
 
 Pure networking — runs once on startup from a daemon thread, never blocks
 the UI. Uses only urllib (stdlib).
@@ -12,7 +12,10 @@ from typing import Tuple
 from urllib.request import Request, urlopen
 
 
-RELEASE_URL = "https://api.github.com/repos/bozdemir/claude-usage-widget/releases/latest"
+RELEASE_URL = "https://api.github.com/repos/CarlosjrCeo/claude-usage-v2/releases/latest"
+# Installed from GitHub; the PyPI package of the original project would
+# replace this fork and drop what it adds.
+UPGRADE_COMMAND = "pip install --upgrade git+https://github.com/CarlosjrCeo/claude-usage-v2"
 
 
 _SEMVER_RE = re.compile(r"^v?(\d+)\.(\d+)\.(\d+)")
@@ -39,7 +42,7 @@ def check_latest_version(current: str) -> Tuple[str | None, bool]:
     Returns ``(tag, update_available)``. Returns ``(None, False)`` on any
     network or parse error.
     """
-    req = Request(RELEASE_URL, headers={"User-Agent": "claude-usage-widget"})
+    req = Request(RELEASE_URL, headers={"User-Agent": "claude-usage-v2"})
     try:
         with urlopen(req, timeout=5) as resp:
             data = json.loads(resp.read().decode())

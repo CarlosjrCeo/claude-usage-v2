@@ -7,7 +7,16 @@ import unittest
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 
-from claude_usage.updater import _semver_greater, check_latest_version
+from claude_usage.updater import (
+    RELEASE_URL, UPGRADE_COMMAND, _semver_greater, check_latest_version,
+)
+
+
+class TestUpdateSource(unittest.TestCase):
+    def test_points_at_this_fork(self):
+        # The original's package would replace this one and drop its features.
+        self.assertIn("/CarlosjrCeo/claude-usage-v2/", RELEASE_URL)
+        self.assertTrue(UPGRADE_COMMAND.endswith("CarlosjrCeo/claude-usage-v2"))
 
 
 class TestSemverCompare(unittest.TestCase):

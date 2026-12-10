@@ -3,6 +3,41 @@
 All notable changes to this project are documented here.
 This project follows [semantic versioning](https://semver.org/).
 
+Versions up to 0.13.8 are the original
+[claude-usage-widget](https://github.com/bozdemir/claude-usage-widget) by Burak
+(bozdemir). 2.0.0 is where this fork starts.
+
+## 2.0.0
+
+Based on claude-usage-widget 0.13.8.
+
+### Added
+
+- **Context bars.** One bar per open Claude Code conversation showing how full
+  its context window is (`206k / 1M  20%`), refreshed every 5 seconds from
+  local files, so you can choose when to `/compact`. Bars and gauge views, on
+  the classic themes. Toggle: right-click → "Show context bars".
+- **`nord-red` theme.** Nord with a red accent and no background.
+- **Accent color.** Right-click → Accent Color: nine presets, or any colour
+  with a live preview. A warning colour that looks like the accent is swapped
+  for another, so a nearly full bar never looks like a normal one.
+- **Opacity slider** for the whole widget, text and bars included (10–100%).
+
+### Changed
+
+- "OSD Opacity" is now "Background Opacity", since it fades only the background.
+- The package is called `claude-usage-v2` and installs from GitHub. Update
+  notifications follow this repository's releases.
+
+### Fixed
+
+- A widget left on a second monitor reopens there instead of jumping to the
+  primary one.
+
+### Removed
+
+- The PyPI and Homebrew release files, which belong to the original project.
+
 ## 0.13.8
 
 ### Fixed

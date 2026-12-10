@@ -3,13 +3,13 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "claude-usage-widget"
+name = "claude-usage-v2"
 dynamic = ["version"]
 description = "Desktop widget and CLI that shows real-time Claude Code usage limits and cost."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
-authors = [{ name = "Burak" }]
+authors = [{ name = "Burak" }, { name = "CarlosjrCeo" }]
 keywords = ["claude", "anthropic", "usage", "rate-limit", "widget"]
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -44,8 +44,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/bozdemir/claude-usage-widget"
-Issues = "https://github.com/bozdemir/claude-usage-widget/issues"
+Homepage = "https://github.com/CarlosjrCeo/claude-usage-v2"
+Issues = "https://github.com/CarlosjrCeo/claude-usage-v2/issues"
+"Original project" = "https://github.com/bozdemir/claude-usage-widget"
 
 [project.scripts]
 claude-usage = "claude_usage.cli:main"

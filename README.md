@@ -1,22 +1,56 @@
-# Claude Usage Widget
+# Claude Usage v2
 
 A cross-platform desktop widget that displays your Claude Code usage limits in real time. Always-on-top OSD overlay showing session and weekly utilization — built with PySide6 (Qt), so a single `pip install` works on Linux, macOS, and Windows.
 
-![PyPI](https://img.shields.io/pypi/v/claude-usage-widget)
-![Tests](https://github.com/bozdemir/claude-usage-widget/actions/workflows/tests.yml/badge.svg)
+![Tests](https://github.com/CarlosjrCeo/claude-usage-v2/actions/workflows/tests.yml/badge.svg)
 ![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-blue)
 ![Python](https://img.shields.io/badge/python-3.10+-green)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey)
 
+> **This is a fork.** Claude Usage v2 is built on
+> [**claude-usage-widget**](https://github.com/bozdemir/claude-usage-widget) by
+> [**Burak (bozdemir)**](https://github.com/bozdemir), who designed and wrote the widget:
+> the overlay, the themes, the detail popup, the cost and forecast engine, the CLI and everything
+> else not listed under [What's new in v2](#whats-new-in-v2). If you like it,
+> [give the original a star](https://github.com/bozdemir/claude-usage-widget).
+
+## What's new in v2
+
+Based on claude-usage-widget 0.13.8. Everything the original does is still here, plus:
+
+<table align="center">
+  <tr>
+    <td align="center"><b>Context bars</b> — bars view, <code>nord</code></td>
+    <td align="center"><b>Context bars</b> — gauge view, <code>nord-red</code></td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/v2-context-bars.png" alt="Bars view with one context bar per open conversation" width="330" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/v2-context-gauge.png" alt="Gauge view with context bars below the rings, in the nord-red theme" width="330" /></td>
+  </tr>
+</table>
+
+- **Context bars** -- see how full the context window of each open Claude Code conversation is, and pick the moment to `/compact` yourself instead of being surprised by auto-compaction. One bar per conversation (the 3 most recent), named after its project, refreshed every 5 seconds from local files with no API calls.
+- **Accent color** -- right-click → Accent Color ▸ recolours the bars and links of any classic theme: nine presets, or any colour with a live preview on the widget. If your colour looks like a warning colour, the warning steps aside.
+- **Opacity slider** -- fades the whole widget, text and bars included, live as you drag. The original's opacity setting is still there as *Background Opacity*.
+- **`nord-red` theme** -- Nord with a red accent and no background: just text and bars on your desktop. Best on a dark wallpaper.
+- **Second monitor** -- a widget left on a second monitor reopens there, instead of jumping back to the primary one.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/v2-menu.png" alt="Right-click menu with the opacity slider, next to the accent colour list" width="520" /><br/>
+  <em>The opacity slider and the accent colours, in the right-click menu.</em>
+</p>
+
+Details in the [changelog](CHANGELOG.md#200).
+
 ## Screenshots
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-default.png" alt="OSD overlay" width="320" /><br/>
+  <img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-default.png" alt="OSD overlay" width="320" /><br/>
   <em>Always-on-top OSD: session + weekly utilisation, reset timers, live token-per-minute badge, subagent counter, and a scrolling per-turn cost ticker along the bottom.</em>
 </p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/popup-default.png" alt="Detail popup with usage bars, heatmaps, cost breakdown, and the AI-generated weekly report" width="540" /><br/>
+  <img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/popup-default.png" alt="Detail popup with usage bars, heatmaps, cost breakdown, and the AI-generated weekly report" width="540" /><br/>
   <em>Click the OSD to open the detail popup: forecasts, 5h/7d sparklines, 90-day heatmap, 52-week GitHub-style calendar, per-model cost breakdown with Anthropic-published rates, top projects, tips, and a Claude-authored weekly summary.</em>
 </p>
 
@@ -30,8 +64,8 @@ Two layouts, switch with right-click → OSD View ▸. Selection persists to `~/
     <td align="center"><b>Gauge</b> — circular rings, car-dashboard vibe</td>
   </tr>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-default.png" alt="bars view" width="300" /></td>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-gauge-default.png" alt="gauge view" width="300" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-default.png" alt="bars view" width="300" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-gauge-default.png" alt="gauge view" width="300" /></td>
   </tr>
 </table>
 
@@ -48,19 +82,19 @@ Two layouts, switch with right-click → OSD View ▸. Selection persists to `~/
     <td align="center"><b>dracula</b></td>
   </tr>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-default.png" alt="default" width="260" /></td>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-catppuccin-mocha.png" alt="catppuccin-mocha" width="260" /></td>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-dracula.png" alt="dracula" width="260" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-default.png" alt="default" width="260" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-catppuccin-mocha.png" alt="catppuccin-mocha" width="260" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-dracula.png" alt="dracula" width="260" /></td>
   </tr>
   <tr>
     <td align="center"><b>nord</b></td>
     <td align="center"><b>gruvbox-dark</b></td>
-    <td></td>
+    <td align="center"><b>nord-red</b> <sub>(new, no background)</sub></td>
   </tr>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-nord.png" alt="nord" width="260" /></td>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-gruvbox-dark.png" alt="gruvbox-dark" width="260" /></td>
-    <td></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-nord.png" alt="nord" width="260" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-gruvbox-dark.png" alt="gruvbox-dark" width="260" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-nord-red.png" alt="nord-red" width="260" /></td>
   </tr>
 </table>
 
@@ -73,9 +107,9 @@ Two layouts, switch with right-click → OSD View ▸. Selection persists to `~/
     <td align="center"><b>hud</b><br/><em>car-dashboard amber</em></td>
   </tr>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-terminal.png" alt="terminal" width="260" /></td>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-dashboard.png" alt="dashboard" width="260" /></td>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-hud.png" alt="hud" width="260" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-terminal.png" alt="terminal" width="260" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-dashboard.png" alt="dashboard" width="260" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-hud.png" alt="hud" width="260" /></td>
   </tr>
   <tr>
     <td align="center"><b>receipt</b> <sub>(light)</sub><br/><em>thermal-paper cream + red</em></td>
@@ -83,9 +117,9 @@ Two layouts, switch with right-click → OSD View ▸. Selection persists to `~/
     <td align="center"><b>brutalist</b> <sub>(light)</sub><br/><em>white, heavy rules, crimson</em></td>
   </tr>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-receipt.png" alt="receipt" width="260" /></td>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-strip.png" alt="strip" width="260" /></td>
-    <td><img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-brutalist.png" alt="brutalist" width="260" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-receipt.png" alt="receipt" width="260" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-strip.png" alt="strip" width="260" /></td>
+    <td><img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-brutalist.png" alt="brutalist" width="260" /></td>
   </tr>
 </table>
 
@@ -136,11 +170,14 @@ Gauge variants for every theme are available at `screenshots/osd-gauge-<theme>.p
 ### Any platform (pip — recommended)
 
 ```bash
-pip install --user --upgrade claude-usage-widget
+pip uninstall claude-usage-widget   # only if you have the original: both use the same files
+pip install --user --upgrade git+https://github.com/CarlosjrCeo/claude-usage-v2
 claude-usage              # launches the OSD overlay (foreground)
 claude-usage --detach     # …or run it in the background and free the shell (Linux/macOS; on Windows use Start-Process or pythonw)
-claude-usage --version    # 0.13.8
+claude-usage --version    # 2.0.0
 ```
+
+Your settings carry over from the original: both read the same `config.json`. Installing from GitHub needs [Git](https://git-scm.com/downloads).
 
 That's it — no `apt`, no `brew`, no PyGObject, no rumps. `pip` pulls in just two pure-Python wheels (PySide6-Essentials, which ships Qt, and certifi for HTTPS), so the widget is self-contained with zero system libraries.
 
@@ -170,20 +207,11 @@ systemctl --user enable --now claude-usage
 The single-instance guard makes double-starts harmless — a second launch just exits.
 </details>
 
-### macOS (Homebrew — optional)
-
-If you prefer `brew` over `pip`:
-
-```bash
-brew tap bozdemir/tap
-brew install claude-usage-widget
-```
-
 ### From source
 
 ```bash
-git clone https://github.com/bozdemir/claude-usage-widget.git
-cd claude-usage-widget
+git clone https://github.com/CarlosjrCeo/claude-usage-v2.git
+cd claude-usage-v2
 pip install -e .
 python3 main.py
 ```
@@ -251,7 +279,7 @@ Run OpenAI Codex alongside Claude Code? The widget can show its usage too, right
 ```
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-codex.png" alt="OSD showing Codex 5h and 7d rows beneath Claude's Session, Weekly and Fable rows" width="320" />
+  <img src="https://raw.githubusercontent.com/CarlosjrCeo/claude-usage-v2/main/screenshots/osd-codex.png" alt="OSD showing Codex 5h and 7d rows beneath Claude's Session, Weekly and Fable rows" width="320" />
 </p>
 
 You get two extra rows in bars view — **Codex 5h** and **Codex 7d** — or a second pair of rings (a 2×2 grid) in gauge view, styled to match whichever of the 12 themes you're on.
@@ -351,7 +379,7 @@ Available themes (gallery above):
 - **strip** -- cool mint on mono-gray, ultra-compact menu-bar vibe
 - **brutalist** -- white, heavy rules, one crimson accent (light)
 
-Every theme also styles the detail popup — see [`screenshots/popup-<theme>.png`](screenshots/) for each one.
+Every theme also styles the detail popup — see [`screenshots/popup-<theme>.png`](screenshots/) (`nord-red` looks like `nord` with a red accent).
 
 ## How It Works
 
@@ -372,7 +400,7 @@ The response also carries a `limits` array with any **model-scoped weekly caps**
 
 Qt's `QWidget` with `FramelessWindowHint | Tool | WindowDoesNotAcceptFocus` plus `WA_TranslucentBackground` gives us a transparent, borderless floating window (`WindowStaysOnTopHint` and the X11 notification window type are added only while "Always on top" is enabled). All drawing goes through `QPainter` (`drawRoundedRect`, `drawText`), so there's a single code path with no platform shims. On Linux the widget defaults to `QT_QPA_PLATFORM=xcb` (X11/XWayland); under a native Wayland session dragging still works — the compositor moves the window via `startSystemMove()` — but the dropped position can't be persisted, since Wayland doesn't let a client read its own screen coordinates. Corner presets work everywhere.
 
-**Scale and opacity** -- the overlay stores a `scale` (0.6 -- 4.0, default 1.0) and `opacity` (0.15 -- 1.0, default 0.75). Scale multiplies every pixel dimension before drawing, so the widget resizes proportionally. Opacity is the alpha channel of the background fill only; bar and text remain at full alpha so they stay legible at low opacity.
+**Scale and opacity** -- the overlay stores a `scale` (0.6 -- 4.0, default 1.0) and `opacity` (0.15 -- 1.0, default 0.75). Scale multiplies every pixel dimension before drawing, so the widget resizes proportionally. Background Opacity is the alpha channel of the background fill only; bar and text remain at full alpha so they stay legible. The Opacity slider (`osd_total_opacity`, 0.1 -- 1.0) fades the window as a whole.
 
 **Refresh cycle** -- a daemon thread wakes on the poll timer, performs the API call, and emits a Qt signal back to the GUI thread (`Signal(object)`). The GUI thread then updates the OSD and the popup together. The poll interval is adaptive: it runs at `refresh_seconds` (default 60) while refreshes succeed, and backs off exponentially toward `refresh_max_seconds` (default 300) whenever a poll is rate-limited or errors, snapping back to the base on the next clean refresh — Anthropic's `/api/oauth/usage` is a low-budget endpoint shared with Claude Code, so a fixed fast poll against it just prolongs throttling. User interactions (scroll, drag, right-click) update in place and request an immediate repaint.
 
@@ -383,6 +411,12 @@ The OSD renders a `● LIVE 5.3k tok/min` badge when a Claude Code session is ac
 ### Per-turn cost ticker
 
 A thin scrolling strip along the bottom of the OSD shows the USD cost of each assistant turn as it lands (`$0.156 ← Bash · 116`). The same JSONL scan that powers the live-tokens badge reads `usage.{input, output, cache_read, cache_creation}_tokens` from each unique message (dedup'd by Anthropic's `message.id`) and multiplies by the Anthropic-published rates in `pricing.py`. Multi-tool turns collapse to a compact `Read+2` label. Items are colour-coded by quartile rank within the current 40-item buffer (dim → blue → amber → red), so you always see four tiers regardless of whether you're on Haiku, Sonnet, or Opus — the tape stays meaningful when every turn happens to land in a narrow dollar band. Disable with the right-click menu or `show_ticker: false` in `config.json`.
+
+### Context bars
+
+Claude Code keeps one `~/.claude/sessions/<pid>.json` per running conversation and records the tokens of every reply in the conversation's JSONL. The widget joins the two: input + cache read + cache write tokens of the latest reply, over the context window of the model that wrote it (1M or 200k; an unknown model shows the tokens without a percentage). Subagents have a context of their own and aren't counted. A conversation disappears when you close it, or after 4 hours without activity if its terminal was killed.
+
+Right after a compaction the figure is Claude Code's own estimate, marked `~`. It tends to be low, because it leaves out part of what every request carries; the next reply brings the real number.
 
 ### Subagent badge
 
@@ -452,7 +486,7 @@ Prompts, no — raw prompt text is redacted from the CLI, `--statusline`, and th
 Same numbers, always-on-top, no browser — plus live tokens/min, a per-turn cost ticker, forecasts, heatmaps, per-model cost breakdown, an AI weekly summary, CLI/API surfaces, and webhooks.
 
 **How do I update?**
-`pip install --user --upgrade claude-usage-widget` (or `brew upgrade claude-usage-widget`), then restart the widget. An *Update available* banner also appears in the right-click menu when a new release lands.
+`pip install --user --upgrade git+https://github.com/CarlosjrCeo/claude-usage-v2`, then restart the widget. An *Update available* banner also appears in the right-click menu when a new release lands.
 
 ## Contributing
 
@@ -464,6 +498,13 @@ Contributions are welcome. A few guidelines:
 - **Minimal runtime dependencies** — just PySide6-Essentials (Qt) and certifi (HTTPS CA bundle). No system libraries, no PyGObject/rumps; everything else uses the Python stdlib and platform-native CLIs. PRs that add heavier deps will be asked to make them optional.
 - **Code style** — follow the existing conventions. No formatter is enforced; just match the surrounding code.
 
+## Credits
+
+- **[Burak (bozdemir)](https://github.com/bozdemir)** -- author of the original [claude-usage-widget](https://github.com/bozdemir/claude-usage-widget). The original commits are kept in this repository's history, including those of its contributors.
+- **[CarlosjrCeo](https://github.com/CarlosjrCeo)** -- the v2 changes, written with [Claude Code](https://claude.com/claude-code).
+
+This is an independent project, not affiliated with Anthropic or with the original author.
+
 ## License
 
-MIT
+[MIT](LICENSE), like the original. Copyright (c) 2026 Burak; v2 changes copyright (c) 2026 CarlosjrCeo.

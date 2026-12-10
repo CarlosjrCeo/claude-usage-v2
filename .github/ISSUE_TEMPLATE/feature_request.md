@@ -16,4 +16,4 @@ labels: enhancement
 
 <!-- Keep in mind the project's constraints: no new runtime dependencies
      beyond PySide6-Essentials + certifi, features opt-in by default,
-     and anything rendered on the OSD must work in all 11 themes. -->
+     and anything rendered on the OSD must work in all 12 themes. -->

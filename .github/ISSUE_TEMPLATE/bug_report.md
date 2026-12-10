@@ -8,7 +8,7 @@ labels: bug
 - OS + version:
 - Python version (`python3 --version`):
 - Widget version (`claude-usage --version`):
-- Install method: pip / brew / source
+- Install method: pip / source
 - Linux only — session type (`echo $XDG_SESSION_TYPE`): x11 / wayland
 
 **What happened**
