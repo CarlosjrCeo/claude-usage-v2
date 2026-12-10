@@ -6,7 +6,7 @@ import re
 
 import pytest
 
-from claude_usage.themes import THEME_KEYS, THEMES, get_theme
+from claude_usage.themes import THEME_KEYS, THEMES, get_style, get_theme
 
 
 _HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
@@ -16,6 +16,7 @@ EXPECTED_THEMES = {
     "catppuccin-mocha",
     "dracula",
     "nord",
+    "nord-red",
     "gruvbox-dark",
     "terminal",
     "dashboard",
@@ -87,6 +88,14 @@ def test_get_theme_returns_a_copy() -> None:
     theme = get_theme("default")
     theme["bg"] = "#000000"
     assert THEMES["default"]["bg"] != "#000000"
+
+
+def test_nord_red_is_nord_with_red_accent() -> None:
+    """Same palette but the accent, and a critical colour that isn't red too."""
+    changed = {k: v for k, v in THEMES["nord-red"].items() if v != THEMES["nord"][k]}
+    assert changed == {"bar_blue": "#ef4444", "text_link": "#ef4444", "crit": "#b48ead"}
+    assert get_style("nord-red").transparent_bg
+    assert not get_style("nord").transparent_bg
 
 
 def test_default_theme_matches_widget_colors() -> None:

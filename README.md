@@ -37,7 +37,7 @@ Two layouts, switch with right-click → OSD View ▸. Selection persists to `~/
 
 ### Themes
 
-**11 built-in palettes** — 5 classics + 6 Claude-designed skins. Right-click the OSD → Theme ▸ to switch instantly; the choice persists to `~/.config/claude-usage/config.json`.
+**12 built-in palettes** — 6 classics + 6 Claude-designed skins. Right-click the OSD → Theme ▸ to switch instantly; the choice persists to `~/.config/claude-usage/config.json`.
 
 **Classics** (dark):
 
@@ -95,8 +95,8 @@ Gauge variants for every theme are available at `screenshots/osd-gauge-<theme>.p
 
 - **Single `pip install`** -- no `apt`/`brew`/system libraries required, Qt is bundled
 - **Real API data** -- 5h / 7d plan utilisation read from Claude Code's `/api/oauth/usage` endpoint (the same data the Claude UI shows)
-- **Model-scoped weekly bar** -- when Anthropic reports a separate weekly cap for a specific model (e.g. **Fable**), a third bar appears automatically below Session and Weekly, labelled with the model name. It auto-hides when the API stops reporting it — works in bars, gauge, all 11 themes, and the detail popup.
-- **Second provider (opt-in)** -- also track your local **OpenAI Codex** usage alongside Claude's: add `"codex"` to the `providers` config and the widget shows Codex 5h/weekly rows beneath Claude's (extra bars in bars view, a 2×2 ring grid in gauge), rendered natively in **all 11 themes**. Auto-hides when the Codex CLI is missing or logged out; off by default. See [Second provider: OpenAI Codex](#second-provider-openai-codex-opt-in).
+- **Model-scoped weekly bar** -- when Anthropic reports a separate weekly cap for a specific model (e.g. **Fable**), a third bar appears automatically below Session and Weekly, labelled with the model name. It auto-hides when the API stops reporting it — works in bars, gauge, all 12 themes, and the detail popup.
+- **Second provider (opt-in)** -- also track your local **OpenAI Codex** usage alongside Claude's: add `"codex"` to the `providers` config and the widget shows Codex 5h/weekly rows beneath Claude's (extra bars in bars view, a 2×2 ring grid in gauge), rendered natively in **all 12 themes**. Auto-hides when the Codex CLI is missing or logged out; off by default. See [Second provider: OpenAI Codex](#second-provider-openai-codex-opt-in).
 - **OSD overlay** -- transparent, frameless; left-click opens the details popup, right-click shows a context menu. Stays on top by default — toggle it off to use it as a background desktop widget.
 - **Live token stream** -- `● LIVE 5.3k tok/min` badge on the OSD while a Claude Code session is actively writing, derived from the conversation JSONLs
 - **Per-turn cost ticker** -- a scrolling strip at the bottom of the OSD shows the USD cost of each assistant turn as it lands (`$0.156 ← Bash · 116`), colour-coded by quartile within the visible window so the tape always stays visually varied. Toggle via right-click → "Show cost ticker" or set `"show_ticker": false` in `config.json`.
@@ -115,10 +115,10 @@ Gauge variants for every theme are available at `screenshots/osd-gauge-<theme>.p
 - **AI-generated weekly report (opt-in)** -- Claude Haiku writes a 3-4 sentence summary of your past week of usage (cached 1h; never leaks prompt text). Off by default; enable with `"ai_report_enabled": true`
 - **Anomaly detection** -- flags days whose utilisation exceeds the 7/90-day baseline
 - **Cost optimisation tips** -- suggests cache-hit-rate improvements and model-mix changes
-- **Real-time burn/spike alerts** -- a bright OSD badge (`▲42%` / `▲SPIKE` / `▲STORM`) plus a debounced, once-per-episode notification when your 5-hour window burns abnormally fast or a single turn / retry-loop spikes tokens. The badge renders on the 5 classic themes for now; notifications and the `burn_alert` webhook fire on all 11
+- **Real-time burn/spike alerts** -- a bright OSD badge (`▲42%` / `▲SPIKE` / `▲STORM`) plus a debounced, once-per-episode notification when your 5-hour window burns abnormally fast or a single turn / retry-loop spikes tokens. The badge renders on the 6 classic themes for now; notifications and the `burn_alert` webhook fire on all 12
 - **Peak-window awareness** -- an unobtrusive popup hint during Anthropic's weekday reduced-limit window (default ~5–11 AM Pacific; fully configurable)
 - **Monthly budget** -- optional spend cap: set `monthly_budget_usd` to see month-to-date + projected end-of-month spend in the popup and get a once-per-month heads-up when you're on track to exceed it
-- **Themes** -- 11 in all: 5 classic palettes (default, catppuccin-mocha, dracula, nord, gruvbox-dark) plus 6 designed skins (terminal, dashboard, hud, receipt, strip, brutalist)
+- **Themes** -- 12 in all: 6 classic palettes (default, catppuccin-mocha, dracula, nord, nord-red, gruvbox-dark) plus 6 designed skins (terminal, dashboard, hud, receipt, strip, brutalist)
 - **Threshold notifications** -- native desktop notifications on crossing 75% / 90%
 - **Webhooks** -- optional POST to Slack / Discord / custom URLs on threshold, daily-report, anomaly, budget-projection, or burn-alert events
 - **Localhost JSON API** -- optional `http://127.0.0.1:8765/usage` for tmux / polybar / waybar integrations (prompt previews redacted at the serialization boundary)
@@ -207,7 +207,7 @@ python3 main.py
 - **OSD Opacity** -- 100% / 75% / 50% / 25%
 - **OSD View ▸** -- switch between **Bars** (default — progress bars + cost ticker) and **Gauge** (two circular rings); auto-persisted
 - **OSD Position ▸** -- snap the overlay to **Top Left / Top Right / Bottom Left / Bottom Right**, or drag it anywhere for a remembered **Custom** position; auto-persisted
-- **Theme ▸** -- pick one of the 11 themes (5 classic palettes plus 6 skins: terminal, dashboard, hud, receipt, strip, brutalist); the choice persists to `~/.config/claude-usage/config.json` so a restart keeps it
+- **Theme ▸** -- pick one of the 12 themes (6 classic palettes plus 6 skins: terminal, dashboard, hud, receipt, strip, brutalist); the choice persists to `~/.config/claude-usage/config.json` so a restart keeps it
 - **Minimize / Restore** -- collapse the OSD to a thin progress strip showing the session %; hover it for every row's % and reset time
 - **Show cost ticker** -- toggle the scrolling per-turn cost strip on the OSD
 - **Show context bars** -- toggle the per-conversation context-window bars on the OSD
@@ -252,7 +252,7 @@ Run OpenAI Codex alongside Claude Code? The widget can show its usage too, right
   <img src="https://raw.githubusercontent.com/bozdemir/claude-usage-widget/main/screenshots/osd-codex.png" alt="OSD showing Codex 5h and 7d rows beneath Claude's Session, Weekly and Fable rows" width="320" />
 </p>
 
-You get two extra rows in bars view — **Codex 5h** and **Codex 7d** — or a second pair of rings (a 2×2 grid) in gauge view, styled to match whichever of the 11 themes you're on.
+You get two extra rows in bars view — **Codex 5h** and **Codex 7d** — or a second pair of rings (a 2×2 grid) in gauge view, styled to match whichever of the 12 themes you're on.
 
 - **Data source** — the widget speaks JSON-RPC over stdio to your local `codex app-server` (`account/rateLimits/read`) — the same numbers `codex` reports itself. No scraping, no account data stored or logged.
 - **Cheap** — the RPC is spawned at most once per `codex_poll_seconds` (default 300 s), with an on-disk cache served in between; the read is hard-bounded so a stalled `codex` can never hang a refresh.
@@ -321,7 +321,7 @@ Keys omitted from `config.json` fall back to built-in defaults, so `config.json.
 
 ## Themes
 
-The widget ships with 11 built-in color themes — 5 classics plus 6 Claude-designed skins. Select one by adding `"theme": "<name>"` to your `config.json`:
+The widget ships with 12 built-in color themes — 6 classics plus 6 Claude-designed skins. Select one by adding `"theme": "<name>"` to your `config.json`:
 
 ```json
 {
@@ -336,6 +336,7 @@ Available themes (gallery above):
 - **catppuccin-mocha** -- soft pastel dark theme
 - **dracula** -- classic purple-and-pink dark theme
 - **nord** -- cool arctic blue palette
+- **nord-red** -- Nord with a red accent and no OSD background
 - **gruvbox-dark** -- warm retro-style dark theme
 
 **Claude-designed skins:**

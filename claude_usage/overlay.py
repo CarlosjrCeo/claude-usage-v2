@@ -1032,6 +1032,12 @@ class UsageOverlay(QWidget):
 
         self._paint_full(p, w, h)
 
+    def _background_color(self) -> QColor:
+        # Not fully transparent: Windows passes clicks on alpha-0 pixels to
+        # whatever is behind, leaving only the glyphs to drag or right-click.
+        alpha = 1 / 255 if self._style.transparent_bg else self._opacity
+        return _hex_to_qcolor(self._theme["bg"], alpha)
+
     def _paint_minimized(self, p: QPainter, w: int, h: int) -> None:
         """Thin capsule showing session utilisation.
 
@@ -1067,7 +1073,7 @@ class UsageOverlay(QWidget):
         radius = self._style.corner_radius * s
 
         # Background panel.
-        bg = _hex_to_qcolor(self._theme["bg"], self._opacity)
+        bg = self._background_color()
         p.setPen(Qt.NoPen)
         p.setBrush(bg)
         p.drawRoundedRect(QRectF(0, 0, w, h), radius, radius)
@@ -1232,7 +1238,7 @@ class UsageOverlay(QWidget):
         radius = self._style.corner_radius * s
 
         # Background
-        bg = _hex_to_qcolor(self._theme["bg"], self._opacity)
+        bg = self._background_color()
         p.setPen(Qt.NoPen)
         p.setBrush(bg)
         p.drawRoundedRect(QRectF(0, 0, w, h), radius, radius)

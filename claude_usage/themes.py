@@ -67,6 +67,9 @@ class ThemeStyle:
     # Separator rendering — "solid" (default), "dashed" (receipt), or
     # "heavy" (brutalist Swiss-grid vibe).
     separator_style: str = "solid"  # solid | dashed | heavy
+    # Draw the OSD's text and bars straight on the desktop, whatever the
+    # opacity setting. The popup and the menu keep the theme's ``bg``.
+    transparent_bg: bool = False
 
 
 _DEFAULT_STYLE = ThemeStyle()
@@ -157,6 +160,15 @@ _NORD: Dict[str, str] = {
     "live_indicator": "#a3be8c",  # nord14 (aurora green)
 }
 
+# Nord with a red accent and no OSD background (see THEME_STYLES). Critical
+# is Nord's purple: in red, a bar at 10% and one at 90% would look the same.
+_NORD_RED: Dict[str, str] = {
+    **_NORD,
+    "bar_blue":       "#ef4444",
+    "text_link":      "#ef4444",
+    "crit":           "#b48ead",  # nord15 (aurora purple)
+}
+
 # 5. Gruvbox Dark — https://github.com/morhetz/gruvbox
 #    bg0/blue bright/bg1/fg1/fg3/gray/aqua/bg2/yellow/red/orange (bright variants)
 _GRUVBOX_DARK: Dict[str, str] = {
@@ -203,6 +215,7 @@ THEMES: Dict[str, Dict[str, str]] = {
     "catppuccin-mocha": _CATPPUCCIN_MOCHA,
     "dracula":          _DRACULA,
     "nord":             _NORD,
+    "nord-red":         _NORD_RED,
     "gruvbox-dark":     _GRUVBOX_DARK,
     **_load_skin_themes(),
 }
@@ -211,6 +224,7 @@ THEMES: Dict[str, Dict[str, str]] = {
 # Per-theme style overrides — only themes that want a non-default paint
 # shape appear here. Anything missing falls back to _DEFAULT_STYLE.
 THEME_STYLES: Dict[str, ThemeStyle] = {
+    "nord-red": ThemeStyle(transparent_bg=True),
     "terminal": ThemeStyle(
         corner_radius=4,
         bar_style=BAR_STYLE_ASCII,

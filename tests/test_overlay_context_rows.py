@@ -211,3 +211,15 @@ def test_growth_during_drag_does_not_move():
     ov.set_context_rows([A])
     assert ov.pos() == start
     ov.close()
+
+
+@pytest.mark.parametrize("mode", [VIEW_MODE_BARS, VIEW_MODE_GAUGE])
+@pytest.mark.parametrize("opacity", [0.25, 1.0])
+def test_transparent_bg_is_invisible_but_clickable(mode, opacity):
+    def blank_alpha(theme: str) -> int:
+        ov = UsageOverlay({"theme": theme, "osd_opacity": opacity})
+        ov.set_view_mode(mode)
+        return QColor.fromRgba(_image(ov).pixel(5, ov.height() // 2)).alpha()
+
+    assert blank_alpha("nord-red") == 1
+    assert blank_alpha("nord") == pytest.approx(255 * opacity, abs=1)
