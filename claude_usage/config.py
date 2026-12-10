@@ -89,6 +89,12 @@ DEFAULT_CONFIG: Config = {
     "webhooks": {},
     # Appearance: theme palette name (see themes.py — 12 in all: 6 classics + 6 skins).
     "theme": "default",
+    # Accent colour ("#rrggbb") replacing the theme's own for bars and links;
+    # empty keeps the theme's. Classic themes only.
+    "accent_color": "",
+    # Opacity of the whole OSD, text and bars included (0.1 -- 1.0).
+    # osd_opacity fades the background alone.
+    "osd_total_opacity": 1.0,
     # Whether the OSD paints a scrolling per-turn cost ticker along the
     # bottom edge. Toggle at runtime via the right-click menu.
     "show_ticker": True,

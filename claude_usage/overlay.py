@@ -13,6 +13,7 @@ Interactions:
 
 from __future__ import annotations
 
+import math
 import time
 from datetime import datetime
 from typing import Any
@@ -102,6 +103,9 @@ TICKER_FRAME_INTERVAL_MS = 40  # ~25 fps — smooth without waking the CPU
 # it is redrawn on any other change, and at least this often so reset
 # countdowns keep ticking while only the marquee moves.
 STATIC_LAYER_MAX_AGE_S = 30.0
+
+# Faintest the opacity slider goes.
+MIN_TOTAL_OPACITY = 0.1
 
 # Scroll-wheel scale limits
 SCALE_MIN = 0.6
@@ -235,7 +239,9 @@ class UsageOverlay(QWidget):
         self._static_layer_timer.timeout.connect(self._render_static_layer)
         cfg = config or {}
         theme_name = str(cfg.get("theme", "default"))
-        self._theme = get_theme(theme_name)
+        self._theme_name = theme_name
+        self._accent: str = str(cfg.get("accent_color") or "")
+        self._theme = get_theme(theme_name, self._accent)
         self._style: ThemeStyle = get_style(theme_name)
         # Handoff skin painter for this theme (or None when we fall back
         # to the built-in bars / gauge paint paths).
@@ -246,6 +252,10 @@ class UsageOverlay(QWidget):
         self._last_stats: UsageStats | None = None
         self._scale: float = float(cfg.get("osd_scale", 1.0))
         self._opacity: float = float(cfg.get("osd_opacity", 0.75))
+        # Fades the whole widget, text and bars included; _opacity is the
+        # background alone.
+        self._total_opacity: float = 1.0
+        self.set_total_opacity(cfg.get("osd_total_opacity", 1.0))
         self._minimized: bool = False
 
         # Live stats — updated externally via update_stats()
@@ -524,10 +534,34 @@ class UsageOverlay(QWidget):
         self._opacity = max(0.15, min(1.0, float(value)))
         self.update()
 
+    def set_total_opacity(self, value: Any) -> None:
+        """Fade the whole widget (0.1 -- 1.0), text and bars included."""
+        try:
+            value = float(value)
+        except (TypeError, ValueError):
+            value = 1.0
+        if math.isnan(value):
+            value = 1.0
+        # A floor, so the widget can always be found again to undo it.
+        self._total_opacity = max(MIN_TOTAL_OPACITY, min(1.0, value))
+        self.setWindowOpacity(self._total_opacity)
+        self.update()
+
+    def total_opacity(self) -> float:
+        """Return the opacity of the widget as a whole."""
+        return self._total_opacity
+
+    def set_accent(self, color: str) -> None:
+        """Use *color* (``#rrggbb``) as the accent; empty = the theme's own."""
+        self._accent = color
+        self._theme = get_theme(self._theme_name, color)
+        self.update()
+
     def set_theme(self, name: str) -> None:
         """Switch to a named theme and repaint."""
         had_context = bool(self._visible_context_rows())
-        self._theme = get_theme(name)
+        self._theme_name = name
+        self._theme = get_theme(name, self._accent)
         self._style = get_style(name)
         self._skin = SKIN_MODULES.get(name)
         self._resize_in_place(had_context)
@@ -1063,7 +1097,10 @@ class UsageOverlay(QWidget):
     def _background_color(self) -> QColor:
         # Not fully transparent: Windows passes clicks on alpha-0 pixels to
         # whatever is behind, leaving only the glyphs to drag or right-click.
-        alpha = 1 / 255 if self._style.transparent_bg else self._opacity
+        # The window's own opacity multiplies this, so it makes up for it.
+        alpha = self._opacity
+        if self._style.transparent_bg:
+            alpha = math.ceil(1 / self._total_opacity) / 255
         return _hex_to_qcolor(self._theme["bg"], alpha)
 
     def _paint_minimized(self, p: QPainter, w: int, h: int) -> None:

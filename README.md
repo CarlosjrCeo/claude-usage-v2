@@ -196,7 +196,7 @@ python3 main.py
 |---------------------|--------|
 | **Left-click**      | Open the details popup |
 | **Left-click drag** | Move the OSD |
-| **Right-click**     | Open context menu (Details, Refresh, OSD Opacity, OSD View, OSD Position, Theme, Minimize/Restore, Show cost ticker, Show context bars, Show news ticker, Always on top, version, Quit) |
+| **Right-click**     | Open context menu (Details, Refresh, Opacity, Background Opacity, OSD View, OSD Position, Theme, Accent Color, Minimize/Restore, Show cost ticker, Show context bars, Show news ticker, Always on top, version, Quit) |
 | **Scroll up / down**| Resize (0.6x -- 4.0x) |
 
 ### Context menu (right-click OSD)
@@ -204,7 +204,9 @@ python3 main.py
 - **(usage summary)** -- a dim, non-clickable header at the top showing your live session/weekly % (with the live token-per-minute rate while a session is writing)
 - **Details…** -- open the detail popup
 - **Refresh** -- force an immediate data refresh
-- **OSD Opacity** -- 100% / 75% / 50% / 25%
+- **Opacity** -- slider fading the whole widget, text and bars included (10% -- 100%)
+- **Background Opacity** -- 100% / 75% / 50% / 25%, background only
+- **Accent Color ▸** -- recolour the bars and links of any classic theme: presets, or any colour with a live preview. The warning colours step aside when the accent looks like them
 - **OSD View ▸** -- switch between **Bars** (default — progress bars + cost ticker) and **Gauge** (two circular rings); auto-persisted
 - **OSD Position ▸** -- snap the overlay to **Top Left / Top Right / Bottom Left / Bottom Right**, or drag it anywhere for a remembered **Custom** position; auto-persisted
 - **Theme ▸** -- pick one of the 12 themes (6 classic palettes plus 6 skins: terminal, dashboard, hud, receipt, strip, brutalist); the choice persists to `~/.config/claude-usage/config.json` so a restart keeps it
@@ -296,6 +298,8 @@ cp config.json.example config.json
 | `weekly_token_limit` | `25000000` | Weekly token limit for local tracking |
 | `claude_dir` | `~/.claude` | Path to the Claude Code data directory |
 | `theme` | `default` | Color theme for the OSD and popup. One of `default`, `catppuccin-mocha`, `dracula`, `nord`, `gruvbox-dark`, `terminal`, `dashboard`, `hud`, `receipt`, `strip`, `brutalist` |
+| `accent_color` | `""` | Accent (`#rrggbb`) replacing the theme's own; empty keeps it. Classic themes only. |
+| `osd_total_opacity` | `1.0` | Opacity of the whole OSD (0.1 -- 1.0). `osd_opacity` fades the background alone. |
 | `show_ticker` | `true` | Whether the scrolling per-turn cost ticker is painted at the bottom of the OSD. Toggle at runtime via right-click → "Show cost ticker". |
 | `show_context` | `true` | Whether the OSD shows a context-window bar per open conversation (classic themes). Toggle at runtime via right-click → "Show context bars". |
 | `show_news` | `false` | Whether the live Anthropic/Claude news headline strip is shown on the OSD. Off by default because it makes outbound calls to a 3rd-party feed. Toggle at runtime via right-click → "Show news ticker". |

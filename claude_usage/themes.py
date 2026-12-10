@@ -25,8 +25,10 @@ Keys and their intended roles:
 
 from __future__ import annotations
 
+import colorsys
+import re
 from dataclasses import dataclass, field
-from typing import Dict, Mapping
+from typing import Dict
 
 
 # Bar rendering styles. "rounded" is the classic Qt pill progress bar; "ascii"
@@ -256,14 +258,55 @@ THEME_STYLES: Dict[str, ThemeStyle] = {
 }
 
 
-def get_theme(name: str) -> Dict[str, str]:
+# Accent colours offered in the right-click menu.
+ACCENT_PRESETS: tuple[tuple[str, str], ...] = (
+    ("Red",    "#ef4444"),
+    ("Orange", "#f97316"),
+    ("Yellow", "#facc15"),
+    ("Green",  "#22c55e"),
+    ("Teal",   "#14b8a6"),
+    ("Blue",   "#3b82f6"),
+    ("Purple", "#a855f7"),
+    ("Pink",   "#ec4899"),
+    ("White",  "#f8fafc"),
+)
+
+# Stand-ins for a theme's alert colours when the accent looks like them.
+_WARN_FALLBACKS = ("#f97316", "#fde047")
+_CRIT_FALLBACKS = ("#ef4444", "#b48ead")
+
+
+def _looks_like(a: str, b: str) -> bool:
+    """True when two colours share a hue, so bars in them read as the same."""
+    (hue_a, sat_a, _), (hue_b, sat_b, _) = (
+        colorsys.rgb_to_hsv(*(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5))) for c in (a, b)
+    )
+    if min(sat_a, sat_b) < 0.15:  # a grey has no hue to confuse
+        return False
+    gap = abs(hue_a - hue_b) * 360
+    return min(gap, 360 - gap) < 20
+
+
+def get_theme(name: str, accent: str | None = "") -> Dict[str, str]:
     """Return the color dict for *name*, falling back to ``"default"``.
+
+    *accent* (``#rrggbb``) replaces the theme's own accent; empty or invalid
+    keeps it. The warn / crit colours give way when the accent looks like
+    them, or a bar nearly full would look like any other. Skins are drawn from
+    their own palette and ignore it.
 
     The returned dict is a fresh copy, so callers may mutate it freely
     without affecting the shared :data:`THEMES` registry.
     """
-    theme: Mapping[str, str] = THEMES.get(name, THEMES["default"])
-    return dict(theme)
+    from claude_usage.skins import SKIN_MODULES
+    theme = dict(THEMES.get(name, THEMES["default"]))
+    if name in SKIN_MODULES or not re.fullmatch(r"#[0-9a-fA-F]{6}", str(accent or "")):
+        return theme
+    theme["bar_blue"] = theme["text_link"] = str(accent)
+    for key, fallbacks in (("warn", _WARN_FALLBACKS), ("crit", _CRIT_FALLBACKS)):
+        theme[key] = next(
+            (c for c in (theme[key], *fallbacks) if not _looks_like(c, str(accent))), theme[key])
+    return theme
 
 
 def get_style(name: str) -> ThemeStyle:
@@ -272,6 +315,7 @@ def get_style(name: str) -> ThemeStyle:
 
 
 __all__ = [
+    "ACCENT_PRESETS",
     "THEMES",
     "THEME_KEYS",
     "THEME_STYLES",

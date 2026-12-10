@@ -10,6 +10,8 @@
     "notifications_enabled": true,
     "notify_thresholds": [0.75, 0.90],
     "theme": "default",
+    "accent_color": "",
+    "osd_total_opacity": 1.0,
     "show_ticker": true,
     "show_context": true,
     "show_news": false,

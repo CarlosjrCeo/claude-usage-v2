@@ -26,23 +26,27 @@ from PySide6.QtCore import (
     Signal,
     Slot,
 )
-from PySide6.QtGui import QAction, QColor, QFont, QPainter, QPaintEvent
+from PySide6.QtGui import QAction, QColor, QFont, QIcon, QPainter, QPaintEvent, QPen, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
+    QColorDialog,
+    QHBoxLayout,
     QLabel,
     QMenu,
     QScrollArea,
+    QSlider,
     QVBoxLayout,
     QWidget,
+    QWidgetAction,
 )
 
 from claude_usage.collector import UsageStats, collect_all
 from claude_usage.context_window import ContextRow, scan_context_rows
 from claude_usage.forecast import format_forecast
 from claude_usage.notifier import UsageNotifier
-from claude_usage.overlay import UsageOverlay, _hex_to_qcolor
+from claude_usage.overlay import MIN_TOTAL_OPACITY, UsageOverlay, _hex_to_qcolor
 from claude_usage.pricing import MODEL_PRICING, calculate_cost, get_pricing
-from claude_usage.themes import ThemeStyle, get_style, get_theme
+from claude_usage.themes import ACCENT_PRESETS, ThemeStyle, get_style, get_theme
 
 
 # ---------------------------------------------------------------------------
@@ -531,7 +535,7 @@ class UsagePopup(QWidget):
         super().__init__()
         self._config = config
         theme_name = str(config.get("theme", "default"))
-        self._theme = get_theme(theme_name)
+        self._theme = get_theme(theme_name, config.get("accent_color"))
         self._style: ThemeStyle = get_style(theme_name)
 
         self.setWindowTitle("Claude Usage")
@@ -714,7 +718,7 @@ class UsagePopup(QWidget):
         """Re-read theme/opacity in case the user changed it at runtime."""
         self._config = config
         theme_name = str(config.get("theme", "default"))
-        self._theme = get_theme(theme_name)
+        self._theme = get_theme(theme_name, config.get("accent_color"))
         self._style = get_style(theme_name)
         self.setStyleSheet(self._build_qss())
 
@@ -1130,6 +1134,86 @@ class ContextPoller(QObject):
             self.rows_ready.emit(rows)
 
 
+class OpacitySliderAction(QWidgetAction):
+    """Menu row with a slider fading the whole OSD.
+
+    :attr:`changed` follows the handle so the user sees the result while
+    dragging; :attr:`settled` fires once it rests, so the config file isn't
+    rewritten at every step.
+    """
+
+    changed = Signal(float)
+    settled = Signal(float)
+    SETTLE_MS = 400
+
+    def __init__(self, parent: QObject) -> None:
+        super().__init__(parent)
+        row = QWidget()
+        row.setObjectName("opacityRow")  # styled by _apply_menu_qss
+        self.label = QLabel()
+        self.slider = QSlider(Qt.Horizontal)
+        self.slider.setRange(round(MIN_TOTAL_OPACITY * 100), 100)
+        self.slider.setPageStep(10)
+        self.slider.setMinimumWidth(110)
+        layout = QHBoxLayout(row)
+        layout.setContentsMargins(36, 4, 18, 4)  # in line with the items
+        layout.addWidget(self.label)
+        layout.addWidget(self.slider, 1)
+        self.setDefaultWidget(row)
+        self._settle_timer = QTimer(self)
+        self._settle_timer.setSingleShot(True)
+        self._settle_timer.setInterval(self.SETTLE_MS)
+        self._settle_timer.timeout.connect(self.flush)
+        self._pending = False
+        self.set_value(1.0)
+        self.slider.valueChanged.connect(self._on_changed)
+
+    def set_value(self, value: float) -> None:
+        """Show *value* without reporting it as a change."""
+        self.slider.blockSignals(True)
+        self.slider.setValue(round(value * 100))
+        self.slider.blockSignals(False)
+        self._show_value()
+
+    def flush(self) -> None:
+        """Report a change still waiting to settle, if there is one."""
+        self._settle_timer.stop()
+        if self._pending:
+            self._pending = False
+            self.settled.emit(self.slider.value() / 100)
+
+    def _show_value(self) -> None:
+        # Padded so the slider doesn't shift as the number gets shorter.
+        self.label.setText(f"◑  Opacity · {self.slider.value()}%".ljust(19))
+
+    def _on_changed(self, value: int) -> None:
+        self._show_value()
+        self._pending = True
+        self._settle_timer.start()
+        self.changed.emit(value / 100)
+
+
+def _color_swatch(color: str) -> QIcon:
+    """A dot of *color*; ringed when its menu item is checked, since an icon
+    takes the place of the check mark."""
+    icon = QIcon()
+    for state in (QIcon.Off, QIcon.On):
+        pix = QPixmap(16, 16)
+        pix.fill(Qt.transparent)
+        p = QPainter(pix)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(color))
+        p.drawEllipse(3, 3, 10, 10)
+        if state == QIcon.On:
+            p.setPen(QPen(QColor("#ffffff"), 1.5))
+            p.setBrush(Qt.NoBrush)
+            p.drawEllipse(1, 1, 14, 14)
+        p.end()
+        icon.addPixmap(pix, QIcon.Normal, state)
+    return icon
+
+
 class ClaudeUsageApp(QObject):
     """Wires OSD, popup, timer, refresh thread, webhooks, and notifier."""
 
@@ -1313,7 +1397,13 @@ class ClaudeUsageApp(QObject):
         m.addSeparator()
 
         # ── Display submenus (dynamic titles in _sync_menu_state) ────
-        self._opacity_menu = m.addMenu("◐  OSD Opacity")
+        self._opacity_slider = OpacitySliderAction(m)
+        self._opacity_slider.set_value(self.overlay.total_opacity())
+        self._opacity_slider.changed.connect(self.overlay.set_total_opacity)
+        self._opacity_slider.settled.connect(self._on_total_opacity_settled)
+        m.addAction(self._opacity_slider)
+
+        self._opacity_menu = m.addMenu("◐  Background Opacity")
         self._opacity_actions: dict[int, QAction] = {}
         from PySide6.QtGui import QActionGroup
         opacity_group = QActionGroup(self._opacity_menu)
@@ -1382,6 +1472,28 @@ class ClaudeUsageApp(QObject):
             a.triggered.connect(lambda _checked=False, n=name: self._on_pick_theme(n))
             self._theme_menu.addAction(a)
             self._theme_actions[name] = a
+
+        # Accent submenu — the theme's own colour, presets, or any colour.
+        self._accent_dialog: QColorDialog | None = None
+        self._accent_menu = m.addMenu("●  Accent Color")
+        accent_group = QActionGroup(self._accent_menu)
+        accent_group.setExclusive(True)
+        self._accent_actions: dict[str, QAction] = {}
+        for label, color in (("Theme default", ""), *ACCENT_PRESETS):
+            a = QAction(label, self._accent_menu)
+            if color:
+                a.setIcon(_color_swatch(color))
+            a.setCheckable(True)
+            a.setActionGroup(accent_group)
+            a.triggered.connect(lambda _checked=False, c=color: self._on_pick_accent(c))
+            self._accent_menu.addAction(a)
+            self._accent_actions[color] = a
+        self._accent_menu.addSeparator()
+        self._act_accent_custom = QAction("Choose a color…", self._accent_menu)
+        self._act_accent_custom.setCheckable(True)
+        self._act_accent_custom.setActionGroup(accent_group)
+        self._act_accent_custom.triggered.connect(lambda: self._on_custom_accent())
+        self._accent_menu.addAction(self._act_accent_custom)
 
         act_minimize = QAction("▭  Minimize / Restore", m)
         act_minimize.triggered.connect(self.overlay.toggle_minimized)
@@ -1478,6 +1590,45 @@ class ClaudeUsageApp(QObject):
         # staying on the previous theme's colors.
         self._apply_menu_qss()
 
+    def _on_pick_accent(self, color: str) -> None:
+        """Use *color* as the accent everywhere; empty = the theme's own."""
+        # Like a theme switch: an open popup would keep the old colours.
+        if self.popup.isVisible():
+            self.popup.hide()
+        self.config["accent_color"] = color
+        self.overlay.set_accent(color)
+        self.popup.apply_config(self.config)
+        self._persist_config()
+        self._apply_menu_qss()
+
+    def _on_custom_accent(self) -> None:
+        """Pick any colour, previewed on the OSD; cancelling puts it back."""
+        if self._accent_dialog is not None:
+            self._accent_dialog.raise_()
+            self._accent_dialog.activateWindow()
+            return
+        dialog = QColorDialog(QColor(self.overlay._theme["bar_blue"]), self.overlay)
+        dialog.setWindowTitle("Accent color")
+        # Windows' and macOS' own dialogs don't report colours while picking.
+        dialog.setOption(QColorDialog.DontUseNativeDialog)
+        dialog.setAttribute(Qt.WA_DeleteOnClose)
+        self._accent_dialog = dialog
+
+        def _finished(accepted: int) -> None:
+            self._accent_dialog = None
+            if accepted:
+                self._on_pick_accent(dialog.currentColor().name())
+            else:
+                self.overlay.set_accent(str(self.config.get("accent_color") or ""))
+
+        dialog.currentColorChanged.connect(lambda c: self.overlay.set_accent(c.name()))
+        dialog.finished.connect(_finished)
+        dialog.show()
+
+    def _on_total_opacity_settled(self, value: float) -> None:
+        self.config["osd_total_opacity"] = value
+        self._persist_config()
+
     def _on_pick_view_mode(self, mode: str) -> None:
         self.overlay.set_view_mode(mode)
         self.config["osd_view_mode"] = mode
@@ -1543,7 +1694,7 @@ class ClaudeUsageApp(QObject):
             }
         # Classic theme — narrower schema.
         from claude_usage.themes import get_theme
-        t = get_theme(name)
+        t = get_theme(name, self.config.get("accent_color"))
         return {
             "bg":     t.get("bg", "#1a1a2e"),
             "text":   t.get("text_primary", "#e0e0e8"),
@@ -1598,6 +1749,26 @@ class ClaudeUsageApp(QObject):
             background: {c["border"]};
             margin: 6px 14px;
         }}
+        #opacityRow, #opacityRow QLabel, #opacityRow QSlider {{
+            color: {c["text"]};
+            background: transparent;
+            font-size: 12px;
+        }}
+        QSlider::groove:horizontal {{
+            height: 4px;
+            border-radius: 2px;
+            background: {c["border"]};
+        }}
+        QSlider::sub-page:horizontal {{
+            border-radius: 2px;
+            background: {c["accent"]};
+        }}
+        QSlider::handle:horizontal {{
+            width: 12px;
+            margin: -4px 0;
+            border-radius: 6px;
+            background: {c["text"]};
+        }}
         QMenu::indicator {{
             width: 12px;
             height: 12px;
@@ -1630,6 +1801,7 @@ class ClaudeUsageApp(QObject):
             getattr(self, "_opacity_menu", None),
             getattr(self, "_view_menu", None),
             getattr(self, "_theme_menu", None),
+            getattr(self, "_accent_menu", None),
             getattr(self, "_position_menu", None),
         ):
             if sub is not None:
@@ -1677,7 +1849,15 @@ class ClaudeUsageApp(QObject):
         current_view = self.overlay.view_mode()
         self._view_menu.setTitle(f"⚏  OSD View · {current_view}")
         opacity_pct = int(round(float(self.config.get("osd_opacity", 1.0)) * 100))
-        self._opacity_menu.setTitle(f"◐  OSD Opacity · {opacity_pct}%")
+        self._opacity_menu.setTitle(f"◐  Background Opacity · {opacity_pct}%")
+        self._opacity_menu.setEnabled(not get_style(current_theme).transparent_bg)
+        self._opacity_slider.set_value(self.overlay.total_opacity())
+        accent = str(self.config.get("accent_color") or "")
+        self._accent_actions.get(accent, self._act_accent_custom).setChecked(True)
+        accent_names = {"": "theme", **{c: name.lower() for name, c in ACCENT_PRESETS}}
+        self._accent_menu.setTitle(f"●  Accent Color · {accent_names.get(accent, accent)}")
+        from claude_usage.skins import SKIN_MODULES
+        self._accent_menu.setEnabled(current_theme not in SKIN_MODULES)
         current_pos = self.overlay.position()
         self._position_menu.setTitle(f"⊞  OSD Position · {current_pos}")
 
@@ -1965,6 +2145,7 @@ class ClaudeUsageApp(QObject):
         self._alive = False
         self._timer.stop()
         self._context_poller.stop()
+        self._opacity_slider.flush()
         # Remember whether the OSD was visible so the next launch matches.
         try:
             self.config["osd_visible"] = bool(self.overlay.isVisible())
