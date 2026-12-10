@@ -384,7 +384,7 @@ class UsageOverlay(QWidget):
             getattr(stats, "codex_weekly_utilization", 0.0) or 0.0)))
         self._codex_weekly_reset = int(getattr(stats, "codex_weekly_reset", 0) or 0)
         if bool(self._scoped_label) != had_scoped or len(self._codex_rows()) != had_codex_rows:
-            self._apply_size()
+            self._resize_in_place(bool(self._visible_context_rows()))
         self._credentials_expired = bool(getattr(stats, "credentials_expired", False))
         live = getattr(stats, "live_activity", None)
         if live is not None:
@@ -438,8 +438,9 @@ class UsageOverlay(QWidget):
         """Switch between bar and gauge rendering; resizes the OSD to match."""
         if mode not in VIEW_MODES or mode == self._view_mode:
             return
+        had_context = bool(self._visible_context_rows())
         self._view_mode = mode
-        self._apply_size()
+        self._resize_in_place(had_context)
         # Gauge view has no ticker — stop the animation to save CPU.
         if mode == VIEW_MODE_GAUGE:
             self._ticker_timer.stop()
@@ -457,7 +458,7 @@ class UsageOverlay(QWidget):
         if enabled == self._ticker_enabled:
             return
         self._ticker_enabled = enabled
-        self._apply_size()
+        self._resize_in_place(bool(self._visible_context_rows()))
         if not enabled:
             self._ticker_timer.stop()
             self._ticker_offset = 0.0
@@ -486,16 +487,18 @@ class UsageOverlay(QWidget):
         # Polled every few seconds and mostly unchanged: keep the cached layer.
         if rows == self._context_rows:
             return
+        before = len(self._visible_context_rows())
         self._context_rows = rows
-        self._context_rows_changed()
+        self._context_rows_changed(before)
 
     def set_context_enabled(self, enabled: bool) -> None:
         """Show/hide the context bars. Resizes the OSD to match."""
         enabled = bool(enabled)
         if enabled == self._context_enabled:
             return
+        before = len(self._visible_context_rows())
         self._context_enabled = enabled
-        self._context_rows_changed()
+        self._context_rows_changed(before)
 
     def is_context_enabled(self) -> bool:
         """Return True if the user has the context bars enabled."""
@@ -523,15 +526,17 @@ class UsageOverlay(QWidget):
 
     def set_theme(self, name: str) -> None:
         """Switch to a named theme and repaint."""
+        had_context = bool(self._visible_context_rows())
         self._theme = get_theme(name)
         self._style = get_style(name)
         self._skin = SKIN_MODULES.get(name)
-        self._apply_size()
+        self._resize_in_place(had_context)
         self.update()
 
     def toggle_minimized(self) -> None:
         """Collapse to a thin progress bar or restore the full panel."""
         self._minimized = not self._minimized
+        x = self.x()
         self._apply_size()
         # A dragged ("custom") position is the anchor for both sizes: re-apply
         # it, clamped for the size just taken. Otherwise the capsule restored
@@ -540,6 +545,8 @@ class UsageOverlay(QWidget):
         # full panel restored near the bottom edge ran off-screen.
         if self._position == OSD_POSITION_CUSTOM and self._custom_xy is not None:
             self._move_to_default_position()
+        elif not self._minimized and self._visible_context_rows():
+            self._settle(x)
         self._refresh_tooltip()
         # Minimized view has no ticker — stop the animation to save CPU.
         # Restarting requires the bars view mode too (gauge view has no ticker).
@@ -588,16 +595,29 @@ class UsageOverlay(QWidget):
             return []
         return self._context_rows
 
-    def _context_rows_changed(self) -> None:
-        x, old_height = self.x(), self.height()
-        self._apply_size()
-        if self.height() != old_height:
-            self._settle_after_row_change(x)
+    def _context_rows_changed(self, before: int) -> None:
+        """Redraw after a change; *before* is how many rows were drawn."""
+        # Token counts change all the time and need no resize. That matters
+        # beyond the wasted work: each _apply_size moves the panel 1px left.
+        if len(self._visible_context_rows()) != before and not self._minimized:
+            self._resize_in_place(True)
         self._refresh_tooltip()
         self.update()
 
-    def _settle_after_row_change(self, x: int) -> None:
-        """Keep the OSD in place, and on its screen, as bars come and go.
+    def _resize_in_place(self, had_context: bool) -> None:
+        """_apply_size, plus keeping a panel with context bars on its screen.
+
+        *had_context*: whether context bars were drawn before the change. With
+        none before or after, the panel resizes as it always has.
+        """
+        right = self.x() + self.width()
+        self._apply_size()
+        if not self._minimized and (had_context or self._visible_context_rows()):
+            self._settle(right - self.width())
+
+    def _settle(self, x: int) -> None:
+        """Put the OSD at *x* and at the height its position asks for, moved
+        up as far as needed to fit the screen.
 
         Conversations open and close all day, so unlike a theme switch this
         must not nudge the panel. Works on the screen the OSD is on:
@@ -1384,6 +1404,7 @@ class UsageOverlay(QWidget):
                 label=row.label,
                 pct=row.pct,
                 reset_label=row.detail,
+                detail_color="text_secondary",
                 elide=True,
             )
 
@@ -1576,12 +1597,14 @@ class UsageOverlay(QWidget):
         label: str,
         pct: float | None,
         reset_label: str,
+        detail_color: str = "text_dim",
         elide: bool = False,
     ) -> None:
         """Draw one row: label on the left, reset + percentage on the right, bar below.
 
-        *pct* None leaves the percentage out and the bar empty. *elide* cuts a
-        label that would run into the numbers.
+        *pct* None leaves the percentage out and the bar empty. *detail_color*
+        is the theme key *reset_label* is drawn in. *elide* cuts a label that
+        would run into the numbers.
         """
         # Label + percentage baseline. Some skins (dashboard, brutalist)
         # uppercase the row label for a datasheet feel.
@@ -1604,7 +1627,7 @@ class UsageOverlay(QWidget):
         # Reset-time (between label and percentage, small font)
         if reset_label:
             p.setFont(_mono_font(int(font_small)))
-            p.setPen(_hex_to_qcolor(self._theme["text_dim"]))
+            p.setPen(_hex_to_qcolor(self._theme[detail_color]))
             if pct is not None:
                 numbers_left -= 8 * self._scale
             numbers_left -= p.fontMetrics().horizontalAdvance(reset_label)

@@ -195,3 +195,11 @@ def test_moved_transcript_newest_wins(tmp_path):
     transcript(tmp_path, "s", [reply(10_000)], project="old", mtime=NOW - 60)
     transcript(tmp_path, "s", [reply(20_000)], project="new", mtime=NOW)
     assert [r.used_tokens for r in scan(tmp_path)] == [20_000]
+
+
+def test_project_name_is_ambiguous_even_if_its_twin_has_no_bar(tmp_path):
+    for n, cwd, idle in ((1, "/w/site", 10), (2, "/w/b", 20), (3, "/w/c", 30), (4, "/w/site", 900)):
+        session(tmp_path, f"s{n}", cwd=cwd, name=f"chat {n}", started=NOW - 5000 + n,
+                updated=NOW - idle, pid=n)
+        transcript(tmp_path, f"s{n}", [reply(10_000)], mtime=NOW - idle)
+    assert [r.label for r in scan(tmp_path)] == ["chat 1", "b", "c"]

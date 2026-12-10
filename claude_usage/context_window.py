@@ -209,7 +209,9 @@ def scan_context_rows(claude_dir: str, now: float | None = None) -> list[Context
     _TAIL.forget_untouched()
 
     shown.sort(key=lambda item: item[0].started)
-    per_project = Counter(sess.project for sess, _ in shown)
+    # Over every open conversation: one without a bar is still a candidate
+    # when the user reads a bare project name.
+    per_project = Counter(sess.project for sess in sessions.values())
     return [
         ContextRow(
             label=(sess.name if per_project[sess.project] > 1 else "") or sess.project,

@@ -223,3 +223,82 @@ def test_transparent_bg_is_invisible_but_clickable(mode, opacity):
 
     assert blank_alpha("nord-red") == 1
     assert blank_alpha("nord") == pytest.approx(255 * opacity, abs=1)
+
+
+def _counting(n: int) -> list[ContextRow]:
+    return [ContextRow("x", 100_000 + n, 1_000_000)]
+
+
+@pytest.mark.parametrize("state", ["shown", "minimized", "gauge", "mid-drag"])
+def test_token_updates_do_not_move_the_panel(state):
+    ov = UsageOverlay({"theme": "nord", "osd_position": "custom", "osd_x": 300, "osd_y": 50})
+    ov.show()
+    ov.set_context_rows(_counting(0))
+    if state == "minimized":
+        ov.toggle_minimized()
+    elif state == "gauge":
+        ov.set_view_mode(VIEW_MODE_GAUGE)
+    elif state == "mid-drag":
+        ov._press_pos = QPoint(5, 5)
+    start = ov.pos()
+    for n in range(1, 20):
+        ov.set_context_rows(_counting(n))
+    assert ov.pos() == start
+    ov.close()
+
+
+def _bottom_gap(ov: UsageOverlay) -> int:
+    """Pixels between the panel and the screen's bottom; negative = cut off."""
+    return ov.screen().availableGeometry().bottom() - ov.geometry().bottom()
+
+
+def test_scoped_row_arriving_after_the_bars_stays_on_screen():
+    ov = _shown_at_bottom()
+    x = ov.x()
+    ov.set_context_rows([A, B])
+    ov.update_stats(UsageStats(scoped_label="Fable", scoped_utilization=0.3))
+    assert _bottom_gap(ov) == 0
+    assert ov.x() == x
+    ov.close()
+
+
+@pytest.mark.parametrize("away,back", [
+    (lambda ov: ov.set_view_mode(VIEW_MODE_GAUGE), lambda ov: ov.set_view_mode(VIEW_MODE_BARS)),
+    (lambda ov: ov.set_theme("strip"), lambda ov: ov.set_theme("nord")),
+    (lambda ov: ov.set_ticker_enabled(False), lambda ov: ov.set_ticker_enabled(True)),
+], ids=["view", "theme", "ticker"])
+def test_switching_back_to_the_bars_stays_on_screen(away, back):
+    ov = _shown_at_bottom()
+    ov.set_context_rows([A, B, A])
+    start = ov.pos()
+    away(ov)
+    back(ov)
+    assert ov.pos() == start
+    ov.close()
+
+
+def test_restoring_a_bottom_preset_with_bars_stays_on_screen():
+    ov = UsageOverlay({"theme": "nord", "osd_position": "bottom-left"})
+    ov.show()
+    ov.toggle_minimized()
+    ov.set_context_rows([A, B, A])
+    ov.toggle_minimized()
+    assert _bottom_gap(ov) >= 0
+    ov.close()
+
+
+def test_token_figure_is_readable():
+    """The dim colour of the reset times is 1.7:1 on Nord's background."""
+    ov = UsageOverlay({"theme": "nord"})
+    img = QImage(400, 100, QImage.Format_ARGB32)
+    pens = {}
+
+    class Recorder(QPainter):
+        def drawText(self, pos: QPointF, text: str) -> None:
+            pens[text] = self.pen().color().name()
+
+    ov.set_context_rows([A])
+    p = Recorder(img)
+    ov._paint_full(p, 260, 160)
+    p.end()
+    assert pens["206k / 1M"] == NORD["text_secondary"]
