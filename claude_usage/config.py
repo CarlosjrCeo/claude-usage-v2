@@ -93,7 +93,7 @@ DEFAULT_CONFIG: Config = {
     # bottom edge. Toggle at runtime via the right-click menu.
     "show_ticker": True,
     # One bar per open Claude Code conversation showing how full its context
-    # window is (bars view, classic themes). Read from local files only.
+    # window is (classic themes). Read from local files only.
     "show_context": True,
     # AI weekly report (opt-in): asks Claude Haiku for a usage summary via
     # /v1/messages using the Claude Code OAuth token. Off by default.

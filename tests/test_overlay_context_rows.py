@@ -9,10 +9,11 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtCore import QPoint, QPointF
+from PySide6.QtCore import QPoint, QPointF, QRect
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
+import claude_usage.overlay as overlay_module
 from claude_usage.collector import UsageStats
 from claude_usage.context_window import ContextRow
 from claude_usage.overlay import (
@@ -70,12 +71,9 @@ def test_config_starts_disabled():
     assert ov.height() == base
 
 
-@pytest.mark.parametrize("theme,mode", [("nord", VIEW_MODE_GAUGE)] + [
-    (name, VIEW_MODE_BARS) for name in sorted(SKIN_MODULES)
-])
-def test_gauge_and_skins_unchanged(theme, mode):
+@pytest.mark.parametrize("theme", sorted(SKIN_MODULES))
+def test_skins_unchanged(theme):
     ov = UsageOverlay({"theme": theme})
-    ov.set_view_mode(mode)
     ov.update_stats(UsageStats(session_utilization=0.24, weekly_utilization=0.7))
     size, before = ov.size(), _image(ov)
     ov.set_context_rows([A, B])
@@ -302,3 +300,49 @@ def test_token_figure_is_readable():
     ov._paint_full(p, 260, 160)
     p.end()
     assert pens["206k / 1M"] == NORD["text_secondary"]
+
+
+@pytest.mark.parametrize("scoped", ["", "Fable"])
+def test_gauge_stacks_the_bars_below_everything_else(scoped):
+    ov = UsageOverlay({"theme": "nord"})
+    ov.set_view_mode(VIEW_MODE_GAUGE)
+    ov.update_stats(UsageStats(
+        session_utilization=0.24, weekly_utilization=0.7,
+        scoped_label=scoped, scoped_utilization=0.3))
+    height, before = ov.height(), _image(ov)
+    ov.set_context_rows([ContextRow("x", n, 1_000_000) for n in (200_000, 600_000, 850_000)])
+    assert ov.height() == height + 3 * SCOPED_ROW_HEIGHT
+    img = _image(ov)
+    # Rings and scoped row keep their pixels; 14 skips the rounded corners.
+    kept = QRect(14, 0, ov.width() - 28, height - 2)
+    assert img.copy(kept) == before.copy(kept)
+    colours = [QColor(img.pixel(22, height + SCOPED_ROW_HEIGHT * (i + 1) - 15)).name()
+               for i in range(3)]
+    assert colours == [NORD["bar_blue"], NORD["warn"], NORD["crit"]]
+
+
+class _Screen:
+    def __init__(self, *rect: int) -> None:
+        self._rect = QRect(*rect)
+
+    def availableGeometry(self) -> QRect:
+        return self._rect
+
+
+@pytest.mark.parametrize("saved,expected", [
+    ((2028, 610), (2028, 610)),  # second monitor: stays there
+    ((3800, 610), (3840 - 260, 610)),  # ...and is clamped to it
+    ((300, 200), (300, 200)),
+    ((9000, 610), (1920 - 260, 610)),  # monitor unplugged: back to primary
+])
+def test_saved_spot_on_a_second_monitor_survives_a_restart(monkeypatch, saved, expected):
+    primary, second = _Screen(0, 0, 1920, 1080), _Screen(1920, 0, 1920, 1080)
+
+    class App:
+        primaryScreen = staticmethod(lambda: primary)
+        screens = staticmethod(lambda: [primary, second])
+
+    monkeypatch.setattr(overlay_module, "QApplication", App)
+    ov = UsageOverlay({
+        "theme": "nord", "osd_position": "custom", "osd_x": saved[0], "osd_y": saved[1]})
+    assert (ov.x(), ov.y()) == expected

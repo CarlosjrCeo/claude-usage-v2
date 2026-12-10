@@ -17,7 +17,7 @@ import time
 from datetime import datetime
 from typing import Any
 
-from PySide6.QtCore import QPoint, QPointF, QRectF, Qt, QTimer, Signal
+from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QColor,
     QFont,
@@ -589,9 +589,8 @@ class UsageOverlay(QWidget):
         return rows
 
     def _visible_context_rows(self) -> list[ContextRow]:
-        """The context rows the current view draws: classic bars view only."""
-        if (not self._context_enabled or self._skin is not None
-                or self._view_mode != VIEW_MODE_BARS):
+        """The context rows the current theme draws: skins have none."""
+        if not self._context_enabled or self._skin is not None:
             return []
         return self._context_rows
 
@@ -704,6 +703,7 @@ class UsageOverlay(QWidget):
             base = GAUGE_HEIGHT + (SCOPED_ROW_HEIGHT if self._scoped_label else 0)
             if self._codex_rows():
                 base += CODEX_GAUGE_ROW_HEIGHT
+            base += len(self._visible_context_rows()) * SCOPED_ROW_HEIGHT
         else:
             # Receipt skin always reserves the footer strip for its barcode,
             # even if the user disabled the ticker feature.
@@ -739,6 +739,14 @@ class UsageOverlay(QWidget):
 
         if self._position == OSD_POSITION_CUSTOM and self._custom_xy is not None:
             x, y = self._custom_xy
+            # The spot may be on another monitor: clamp to the one holding
+            # most of the widget, and to the primary only if none does.
+            spot, best = QRect(x, y, w, h), 0
+            for candidate in QApplication.screens():
+                overlap = candidate.availableGeometry().intersected(spot)
+                if not overlap.isEmpty() and overlap.width() * overlap.height() > best:
+                    best = overlap.width() * overlap.height()
+                    geo = candidate.availableGeometry()
             # Clamp so at least part of the widget stays on-screen.
             x = max(geo.x(), min(x, geo.x() + geo.width() - w))
             y = max(geo.y(), min(y, geo.y() + geo.height() - h))
@@ -1188,6 +1196,20 @@ class UsageOverlay(QWidget):
                     else (self._theme.get("warn") or "#f59e0b")
                 p.setPen(_hex_to_qcolor(color))
                 p.drawText(QPointF(w / 2 - bwid / 2, 10 * s), btext)
+
+        # Context bars — full-width rows stacked up from the bottom edge, below
+        # the scoped one. Local data, so never dimmed for an expired token.
+        for row in reversed(self._visible_context_rows()):
+            self._draw_row(
+                p, h - 32 * s, w, 14 * s, w - 28 * s,
+                OSD_BAR_HEIGHT * s, OSD_BAR_RADIUS * s, max(8, 9 * s), max(7, 7.5 * s),
+                label=row.label,
+                pct=row.pct,
+                reset_label=row.detail,
+                detail_color="text_secondary",
+                elide=True,
+            )
+            h -= SCOPED_ROW_HEIGHT * s
 
         # Scoped weekly cap — a slim full-width bar spanning both columns
         # beneath the rings (a third ring would unbalance the pair).
