@@ -34,6 +34,7 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QApplication, QWidget
 
 from claude_usage.collector import UsageStats
+from claude_usage.context_window import ContextRow
 from claude_usage.skins import SKIN_MODULES, from_usage_stats as _skin_data_from_stats
 from claude_usage.skins._paint import (
     EXPIRED_NOTICE, STALE_OPACITY, defer_marquees, emit_marquee, fit_expired_notice,
@@ -287,6 +288,10 @@ class UsageOverlay(QWidget):
         # something a fresh install shouldn't do silently. Users opt in via
         # the right-click menu or by setting "show_news": true in config.
         self._news_enabled: bool = bool(cfg.get("show_news", False))
+        # One context-window bar per open conversation. Fed by its own,
+        # faster poll (widget.ContextPoller), not by update_stats().
+        self._context_rows: list[ContextRow] = []
+        self._context_enabled: bool = bool(cfg.get("show_context", True))
         # "bars" (default) or "gauge" — the right-click menu toggles this and
         # persists to config.
         raw_mode = str(cfg.get("osd_view_mode", VIEW_MODE_BARS))
@@ -475,6 +480,27 @@ class UsageOverlay(QWidget):
     def is_news_enabled(self) -> bool:
         return self._news_enabled
 
+    def set_context_rows(self, rows: list[ContextRow]) -> None:
+        """Show one context bar per row. Resizes the OSD to match."""
+        rows = list(rows)
+        # Polled every few seconds and mostly unchanged: keep the cached layer.
+        if rows == self._context_rows:
+            return
+        self._context_rows = rows
+        self._context_rows_changed()
+
+    def set_context_enabled(self, enabled: bool) -> None:
+        """Show/hide the context bars. Resizes the OSD to match."""
+        enabled = bool(enabled)
+        if enabled == self._context_enabled:
+            return
+        self._context_enabled = enabled
+        self._context_rows_changed()
+
+    def is_context_enabled(self) -> bool:
+        """Return True if the user has the context bars enabled."""
+        return self._context_enabled
+
     def _advance_ticker(self) -> None:
         """One frame of ticker scroll — called by the animation timer.
 
@@ -555,6 +581,43 @@ class UsageOverlay(QWidget):
             rows.append(("Codex 7d", self._codex_weekly_pct, self._codex_weekly_reset))
         return rows
 
+    def _visible_context_rows(self) -> list[ContextRow]:
+        """The context rows the current view draws: classic bars view only."""
+        if (not self._context_enabled or self._skin is not None
+                or self._view_mode != VIEW_MODE_BARS):
+            return []
+        return self._context_rows
+
+    def _context_rows_changed(self) -> None:
+        x, old_height = self.x(), self.height()
+        self._apply_size()
+        if self.height() != old_height:
+            self._settle_after_row_change(x)
+        self._refresh_tooltip()
+        self.update()
+
+    def _settle_after_row_change(self, x: int) -> None:
+        """Keep the OSD in place, and on its screen, as bars come and go.
+
+        Conversations open and close all day, so unlike a theme switch this
+        must not nudge the panel. Works on the screen the OSD is on:
+        _move_to_default_position clamps to the primary one, which would pull
+        the panel off a second monitor.
+        """
+        screen = self.screen()
+        if screen is None:
+            return
+        geo = screen.availableGeometry()
+        lowest = geo.y() + geo.height() - self.height()
+        y = self.y()
+        if self._press_pos is not None:
+            pass  # mid-drag: the mouse decides where it goes
+        elif self._position == OSD_POSITION_CUSTOM and self._custom_xy is not None:
+            y = max(geo.y(), min(self._custom_xy[1], lowest))
+        elif self._position in (OSD_POSITION_BOTTOM_LEFT, OSD_POSITION_BOTTOM_RIGHT):
+            y = lowest - OSD_MARGIN
+        self.move(x, y)
+
     def _refresh_tooltip(self) -> None:
         """Hover text for the minimized capsule, which draws only the session
         %, listing every row the full view shows (issue #35). The full view
@@ -573,6 +636,9 @@ class UsageOverlay(QWidget):
         for label, pct, reset_ts in rows:
             reset = _format_reset_short(reset_ts)
             lines.append(f"{label}: {int(pct * 100)}%" + (f" · {reset}" if reset else ""))
+        for row in self._context_rows if self._context_enabled else []:
+            pct_text = "" if row.pct is None else f"{int(row.pct * 100)}% · "
+            lines.append(f"{row.label}: {pct_text}{row.detail}")
         self.setToolTip("\n".join(lines))
 
     def _skin_base_height(self) -> float:
@@ -626,6 +692,7 @@ class UsageOverlay(QWidget):
             if self._scoped_label:
                 base += SCOPED_ROW_HEIGHT
             base += len(self._codex_rows()) * SCOPED_ROW_HEIGHT
+            base += len(self._visible_context_rows()) * SCOPED_ROW_HEIGHT
         height = MINIMIZED_HEIGHT if self._minimized else int(base * self._scale)
         # Preserve the top-right corner when resizing so the overlay doesn't
         # visually drift as the user scrolls to scale.
@@ -1302,6 +1369,18 @@ class UsageOverlay(QWidget):
                 reset_label=_format_reset_short(reset_ts),
             )
 
+        # --- Context bars, one per open conversation. Local data, so they
+        # stay at full opacity while the token is expired. ---
+        for row in self._visible_context_rows():
+            y2 = y2 + 15 * s + bar_h + 10 * s
+            self._draw_row(
+                p, y2, w, pad_x, bar_w, bar_h, bar_r, font_label, font_small,
+                label=row.label,
+                pct=row.pct,
+                reset_label=row.detail,
+                elide=True,
+            )
+
         # --- Ticker strip / receipt footer (below the weekly row) ---
         # Receipt skin replaces the scrolling ticker with a dotted
         # perforation line + centred "— THANK YOU —" footer, matching the
@@ -1489,10 +1568,15 @@ class UsageOverlay(QWidget):
         font_label: float,
         font_small: float,
         label: str,
-        pct: float,
+        pct: float | None,
         reset_label: str,
+        elide: bool = False,
     ) -> None:
-        """Draw one row: label on the left, reset + percentage on the right, bar below."""
+        """Draw one row: label on the left, reset + percentage on the right, bar below.
+
+        *pct* None leaves the percentage out and the bar empty. *elide* cuts a
+        label that would run into the numbers.
+        """
         # Label + percentage baseline. Some skins (dashboard, brutalist)
         # uppercase the row label for a datasheet feel.
         p.setFont(_mono_font(int(font_label)))
@@ -1503,26 +1587,34 @@ class UsageOverlay(QWidget):
             label_text = label.upper()
         elif self._style.label_case == "lower":
             label_text = label.lower()
-        p.drawText(QPointF(pad_x, baseline), label_text)
+        label_metrics = p.fontMetrics()
 
-        pct_text = f"{int(pct * 100)}%"
-        pct_width = p.fontMetrics().horizontalAdvance(pct_text)
-        p.drawText(QPointF(w - pad_x - pct_width, baseline), pct_text)
+        numbers_left = w - pad_x  # left edge of what's on the right so far
+        if pct is not None:
+            pct_text = f"{int(pct * 100)}%"
+            numbers_left -= label_metrics.horizontalAdvance(pct_text)
+            p.drawText(QPointF(numbers_left, baseline), pct_text)
 
         # Reset-time (between label and percentage, small font)
         if reset_label:
             p.setFont(_mono_font(int(font_small)))
             p.setPen(_hex_to_qcolor(self._theme["text_dim"]))
-            rw = p.fontMetrics().horizontalAdvance(reset_label)
-            p.drawText(
-                QPointF(w - pad_x - pct_width - 8 * self._scale - rw, baseline),
-                reset_label,
-            )
+            if pct is not None:
+                numbers_left -= 8 * self._scale
+            numbers_left -= p.fontMetrics().horizontalAdvance(reset_label)
+            p.drawText(QPointF(numbers_left, baseline), reset_label)
+
+        if elide:
+            room = int(numbers_left - 8 * self._scale - pad_x)
+            label_text = label_metrics.elidedText(label_text, Qt.ElideRight, room)
+        p.setFont(_mono_font(int(font_label)))
+        p.setPen(_hex_to_qcolor(self._theme["text_primary"]))
+        p.drawText(QPointF(pad_x, baseline), label_text)
 
         # Bar — skin-specific style: ASCII block glyphs for terminal, sharp
         # rectangle for brutalist/receipt, classic rounded pill otherwise.
         bar_y = y + 14 * self._scale
-        self._draw_bar(p, pad_x, bar_y, bar_w, bar_h, bar_r, pct)
+        self._draw_bar(p, pad_x, bar_y, bar_w, bar_h, bar_r, pct or 0.0)
 
     def _paint_paper_grain(self, p: QPainter, w: int, h: int) -> None:
         """Thin horizontal stripes every 4px — thermal-paper grain texture."""
